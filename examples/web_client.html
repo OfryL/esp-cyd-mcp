@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 CYD MCP Web Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        h1, h2 {
+            color: #333;
+        }
+        
+        .connection-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .connected {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .disconnected {
+            background-color: #f44336;
+            color: white;
+        }
+        
+        .control-group {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        button {
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        button:hover {
+            background-color: #1976D2;
+        }
+        
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        input[type="text"], input[type="number"], input[type="color"], select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        input[type="range"] {
+            width: 200px;
+            margin: 0 10px;
+        }
+        
+        .color-preview {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 1px solid #333;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+        
+        #log {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .sensor-value {
+            display: inline-block;
+            padding: 10px;
+            margin: 5px;
+            background-color: #e3f2fd;
+            border-radius: 5px;
+            min-width: 150px;
+        }
+        
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>ESP32 CYD MCP Web Client 
+        <span id="connectionStatus" class="connection-status disconnected">Disconnected</span>
+    </h1>
+    
+    <div class="container">
+        <h2>Connection</h2>
+        <div>
+            <input type="text" id="hostInput" placeholder="ESP32 IP Address" value="192.168.1.100">
+            <input type="number" id="portInput" placeholder="Port" value="3001">
+            <button onclick="connect()">Connect</button>
+            <button onclick="disconnect()">Disconnect</button>
+        </div>
+    </div>
+    
+    <div class="tool-grid">
+        <!-- Display Tools -->
+        <div class="container">
+            <h2>Display Tools</h2>
+            
+            <div class="control-group">
+                <h3>Clear Screen</h3>
+                <input type="color" id="clearColor" value="#000000">
+                <span class="color-preview" id="clearColorPreview"></span>
+                <button onclick="clearScreen()">Clear</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Draw Text</h3>
+                <input type="text" id="textContent" placeholder="Text" value="Hello ESP32!">
+                <br>
+                X: <input type="number" id="textX" value="50" min="0" max="240">
+                Y: <input type="number" id="textY" value="50" min="0" max="320">
+                <br>
+                Size: <input type="range" id="textSize" min="1" max="5" value="2">
+                <span id="textSizeValue">2</span>
+                <br>
+                Color: <input type="color" id="textColor" value="#ffffff">
+                <button onclick="drawText()">Draw</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Display Control</h3>
+                Brightness: <input type="range" id="brightness" min="0" max="255" value="255">
+                <span id="brightnessValue">255</span>
+                <br>
+                <button onclick="setBrightness()">Set Brightness</button>
+                <br>
+                Rotation: 
+                <select id="rotation">
+                    <option value="0">0°</option>
+                    <option value="1">90°</option>
+                    <option value="2">180°</option>
+                    <option value="3">270°</option>
+                </select>
+                <button onclick="setRotation()">Set Rotation</button>
+            </div>
+        </div>
+        
+        <!-- Audio Tools -->
+        <div class="container">
+            <h2>Audio Tools</h2>
+            
+            <div class="control-group">
+                <h3>Notifications</h3>
+                <button onclick="playNotification('success')">Success</button>
+                <button onclick="playNotification('error')">Error</button>
+                <button onclick="playNotification('warning')">Warning</button>
+                <button onclick="playNotification('info')">Info</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Melodies</h3>
+                <select id="melodySelect">
+                    <option value="Mario">Mario</option>
+                    <option value="StarWars">Star Wars</option>
+                    <option value="HappyBirthday">Happy Birthday</option>
+                </select>
+                <button onclick="playMelody()">Play</button>
+                <button onclick="stopMelody()">Stop</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Custom Tone</h3>
+                Frequency: <input type="number" id="toneFreq" value="1000" min="20" max="20000"> Hz
+                <br>
+                Duration: <input type="number" id="toneDuration" value="500" min="0"> ms
+                <br>
+                <button onclick="playTone()">Play Tone</button>
+            </div>
+        </div>
+        
+        <!-- Sensor Tools -->
+        <div class="container">
+            <h2>Sensor Readings</h2>
+            <button onclick="readSensors()">Update Sensors</button>
+            <div id="sensorValues" style="margin-top: 10px;">
+                <div class="sensor-value">Temperature: --</div>
+                <div class="sensor-value">Light: --</div>
+                <div class="sensor-value">Internal Temp: --</div>
+                <div class="sensor-value">Hall Sensor: --</div>
+            </div>
+        </div>
+        
+        <!-- System Tools -->
+        <div class="container">
+            <h2>System Information</h2>
+            <button onclick="getSystemInfo()">Update Info</button>
+            <div id="systemInfo" style="margin-top: 10px;">
+                <p>Click "Update Info" to load system information</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h2>Log</h2>
+        <div id="log"></div>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <script>
+        let ws = null;
+        let requestId = 0;
+        let pendingRequests = {};
+        
+        // Update UI elements
+        document.getElementById('clearColor').addEventListener('input', (e) => {
+            document.getElementById('clearColorPreview').style.backgroundColor = e.target.value;
+        });
+        
+        document.getElementById('textSize').addEventListener('input', (e) => {
+            document.getElementById('textSizeValue').textContent = e.target.value;
+        });
+        
+        document.getElementById('brightness').addEventListener('input', (e) => {
+            document.getElementById('brightnessValue').textContent = e.target.value;
+        });
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.textContent = `[${timestamp}] ${message}`;
+            entry.style.color = type === 'error' ? 'red' : type === 'success' ? 'green' : 'black';
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        function connect() {
+            const host = document.getElementById('hostInput').value;
+            const port = document.getElementById('portInput').value;
+            const url = `ws://${host}:${port}`;
+            
+            log(`Connecting to ${url}...`);
+            
+            ws = new WebSocket(url);
+            
+            ws.onopen = () => {
+                log('Connected!', 'success');
+                document.getElementById('connectionStatus').textContent = 'Connected';
+                document.getElementById('connectionStatus').className = 'connection-status connected';
+                updateButtonStates(true);
+            };
+            
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'welcome') {
+                        log(`Server: ${data.name} v${data.version}`, 'success');
+                    } else if (data.id && pendingRequests[data.id]) {
+                        pendingRequests[data.id](data);
+                        delete pendingRequests[data.id];
+                    } else if (data.method) {
+                        log(`Notification: ${data.method}`);
+                    }
+                } catch (e) {
+                    log(`Parse error: ${e.message}`, 'error');
+                }
+            };
+            
+            ws.onerror = (error) => {
+                log(`WebSocket error: ${error}`, 'error');
+            };
+            
+            ws.onclose = () => {
+                log('Disconnected');
+                document.getElementById('connectionStatus').textContent = 'Disconnected';
+                document.getElementById('connectionStatus').className = 'connection-status disconnected';
+                updateButtonStates(false);
+            };
+        }
+        
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+        
+        function updateButtonStates(connected) {
+            const buttons = document.querySelectorAll('button:not([onclick="connect()"]):not([onclick="clearLog()"])');
+            buttons.forEach(button => {
+                button.disabled = !connected;
+            });
+        }
+        
+        async function invokeTool(toolName, args = {}) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('Not connected', 'error');
+                return null;
+            }
+            
+            requestId++;
+            const request = {
+                jsonrpc: "2.0",
+                id: requestId.toString(),
+                method: "tools/invoke",
+                params: {
+                    name: toolName,
+                    arguments: args
+                }
+            };
+            
+            return new Promise((resolve) => {
+                pendingRequests[requestId.toString()] = (response) => {
+                    if (response.error) {
+                        log(`Error: ${response.error.message}`, 'error');
+                        resolve(null);
+                    } else {
+                        log(`${toolName} completed`);
+                        resolve(response.result);
+                    }
+                };
+                
+                ws.send(JSON.stringify(request));
+            });
+        }
+        
+        // Tool functions
+        async function clearScreen() {
+            const color = document.getElementById('clearColor').value;
+            await invokeTool('display.clear', { color });
+        }
+        
+        async function drawText() {
+            const text = document.getElementById('textContent').value;
+            const x = parseInt(document.getElementById('textX').value);
+            const y = parseInt(document.getElementById('textY').value);
+            const size = parseInt(document.getElementById('textSize').value);
+            const color = document.getElementById('textColor').value;
+            
+            await invokeTool('display.text', { text, x, y, size, color });
+        }
+        
+        async function setBrightness() {
+            const level = parseInt(document.getElementById('brightness').value);
+            await invokeTool('display.brightness', { level });
+        }
+        
+        async function setRotation() {
+            const rotation = parseInt(document.getElementById('rotation').value);
+            await invokeTool('display.rotation', { rotation });
+        }
+        
+        async function playNotification(type) {
+            await invokeTool('audio.notification', { type });
+        }
+        
+        async function playMelody() {
+            const melody = document.getElementById('melodySelect').value;
+            await invokeTool('audio.playMelody', { melody, repeat: false });
+        }
+        
+        async function stopMelody() {
+            await invokeTool('audio.stopMelody');
+        }
+        
+        async function playTone() {
+            const frequency = parseInt(document.getElementById('toneFreq').value);
+            const duration = parseInt(document.getElementById('toneDuration').value);
+            await invokeTool('audio.tone', { frequency, duration });
+        }
+        
+        async function readSensors() {
+            const result = await invokeTool('sensor.readAll');
+            if (result) {
+                const sensorDiv = document.getElementById('sensorValues');
+                sensorDiv.innerHTML = `
+                    <div class="sensor-value">Temperature: ${result.temperature?.value?.toFixed(1) || '--'}°C</div>
+                    <div class="sensor-value">Light: ${result.light?.value?.toFixed(0) || '--'} lux</div>
+                    <div class="sensor-value">Internal Temp: ${result.internalTemp?.value?.toFixed(1) || '--'}°C</div>
+                    <div class="sensor-value">Hall Sensor: ${result.hallSensor?.value || '--'}</div>
+                `;
+            }
+        }
+        
+        async function getSystemInfo() {
+            const result = await invokeTool('system.info');
+            if (result) {
+                const infoDiv = document.getElementById('systemInfo');
+                infoDiv.innerHTML = `
+                    <p><strong>Chip:</strong> ${result.chip?.model || 'Unknown'} (${result.chip?.cores || 0} cores)</p>
+                    <p><strong>Memory:</strong> ${(result.memory?.free / 1024).toFixed(1)}KB free of ${(result.memory?.total / 1024).toFixed(1)}KB</p>
+                    <p><strong>CPU:</strong> ${result.cpu?.frequency || 0}MHz, ${result.cpu?.temperature?.toFixed(1) || '--'}°C</p>
+                    <p><strong>Uptime:</strong> ${result.uptime?.formatted || 'Unknown'}</p>
+                `;
+            }
+        }
+        
+        // Initialize
+        updateButtonStates(false);
+        document.getElementById('clearColorPreview').style.backgroundColor = '#000000';
+    </script>
+</body>
+</html>
